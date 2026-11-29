@@ -5,6 +5,8 @@
   "commands.wings.take.failed": "Target doesn't have wings to remove",
   "commands.wings.take.success.multiple": "Removed wings from %s targets",
   "commands.wings.take.success.single": "Removed wings from %s",
+  "input.fantasticwings.flight_disabled": "Flight is disabled by the current configuration",
+  "input.fantasticwings.hovering_disabled": "Hovering is disabled by the current configuration",
   "item.fantasticwings.bottled_bat_blood": "Bottled Bat Blood",
   "item.fantasticwings.bottled_bat_blood.description": "Consume to shed your wings.",
   "item.fantasticwings.bottled_wings": "Bottled Wings",
