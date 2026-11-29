@@ -27,19 +27,27 @@ public abstract class State {
         if (this.time++ > this.stateDelay) {
             return this.getNext(flight, x, y, z, player);
         }
+
         return this;
     }
 
     private State getNext(Flight flight, double x, double y, double z, Player player) {
+        if (flight.isHovering()) {
+            return this.createHover();
+        }
+
         if (flight.isFlying()) {
             if (y < 0 && player.getXRot() >= this.getPitch(x, y, z)) {
                 return this.createGlide();
             }
+
             return this.createLift();
         }
+
         if (y < 0) {
             return this.getDescent(flight, player);
         }
+
         return this.getDefault(y);
     }
 
@@ -69,6 +77,10 @@ public abstract class State {
 
     protected State createFall() {
         return new StateFall();
+    }
+
+    protected State createHover() {
+        return new StateHover();
     }
 
     protected State getDefault(double y) {

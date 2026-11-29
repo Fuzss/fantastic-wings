@@ -8,33 +8,44 @@ import fuzs.fantasticwings.common.network.ServerboundControlFlyingMessage;
 import fuzs.fantasticwings.common.util.CubicBezier;
 import fuzs.fantasticwings.common.util.MathHelper;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
-public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, int timeFlying, int prevTimeFlying) {
+public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int timeFlying, int prevTimeFlying, float hoverMotionY) {
     public static final Codec<Flight> CODEC = RecordCodecBuilder.create(instance -> instance.group(FlightApparatus.CODEC.optionalFieldOf(
                     "wing_type").forGetter(Flight::wings),
-            Codec.BOOL.optionalFieldOf("is_flying", false).forGetter(Flight::isFlying),
-            Codec.INT.optionalFieldOf("time_flying", 0).forGetter(Flight::timeFlying)).apply(instance, Flight::new));
+            Mode.CODEC.optionalFieldOf("mode", Mode.NONE).forGetter(Flight::mode),
+            Codec.INT.optionalFieldOf("time_flying", 0).forGetter(Flight::timeFlying),
+            Codec.FLOAT.optionalFieldOf("hover_motion_y", 0.0F).forGetter(Flight::hoverMotionY))
+            .apply(instance, Flight::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, Flight> STREAM_CODEC = StreamCodec.composite(
             FlightApparatus.STREAM_CODEC.apply(ByteBufCodecs::optional),
             Flight::wings,
-            ByteBufCodecs.BOOL,
-            Flight::isFlying,
+            Mode.STREAM_CODEC,
+            Flight::mode,
             ByteBufCodecs.INT,
             Flight::timeFlying,
+            ByteBufCodecs.FLOAT,
+            Flight::hoverMotionY,
             Flight::new);
-    public static final Flight VOID = new Flight(Optional.empty(), false, 0);
+    public static final Flight VOID = new Flight(Optional.empty(), Mode.NONE, 0, 0.0F);
     private static final CubicBezier FLY_AMOUNT_CURVE = new CubicBezier(0.37F, 0.13F, 0.3F, 1.12F);
     private static final int MAX_TIME_FLYING = 20;
     private static final float MIN_SPEED = 0.03F;
@@ -43,27 +54,49 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, 
     private static final float MANUAL_Y_BOOST = 0.06F;
     private static final float FALL_REDUCTION = 0.9F;
     private static final float PITCH_OFFSET = 30.0F;
+    private static final float HOVER_SPEED = 0.015F;
+    private static final float HOVER_Y_BOOST = 0.15F;
+    private static final float HOVER_Y_REDUCTION = 0.6F;
+    private static final float FLIGHT_JUMP_FACTOR = 0.5F;
+    private static final float HOVER_JUMP_FACTOR = 0.75F;
 
-    public Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, int timeFlying) {
-        this(wings, isFlying, timeFlying, timeFlying);
+    public Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int timeFlying, float hoverMotionY) {
+        this(wings, mode, timeFlying, timeFlying, hoverMotionY);
     }
 
-    public Flight setIsFlying(Player player, boolean isFlying) {
-        if (this.isFlying != isFlying) {
-            if (isFlying) {
+    /**
+     * @see net.minecraft.client.player.LocalPlayer#aiStep
+     */
+    public Flight setMode(Player player, Mode mode) {
+        if (this.mode != mode) {
+            float impulse = 0.0F;
+            if (mode != Mode.NONE) {
                 player.unRide();
+                if (player.onGround()) {
+                    impulse = player.getJumpPower(1.0F)
+                            * (mode == Mode.HOVERING ? HOVER_JUMP_FACTOR : FLIGHT_JUMP_FACTOR);
+                    if (player.level().isClientSide()) {
+                        player.jumpFromGround();
+                        player.setDeltaMovement(player.getDeltaMovement().with(Direction.Axis.Y, impulse));
+                    }
+                }
             }
 
             Mutable mutable = this.mutable();
-            mutable.isFlying = isFlying;
+            mutable.mode = mode;
+            mutable.hoverMotionY = mode == Mode.HOVERING ? impulse : 0.0F;
             return mutable.immutable();
         } else {
             return this;
         }
     }
 
-    public Flight toggleIsFlying(Player player) {
-        return this.setIsFlying(player, !this.isFlying);
+    public boolean isFlying() {
+        return this.mode == Mode.FLYING;
+    }
+
+    public boolean isHovering() {
+        return this.mode == Mode.HOVERING;
     }
 
     public Flight setWings(@Nullable Holder<FlightApparatus> wings) {
@@ -110,24 +143,24 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, 
         flight.tick(mutable, player);
         flight = mutable.immutable();
         if (player.isEffectiveAi()) {
-            flight.onWornUpdate(player);
+            flight.onWornUpdate(mutable, player);
         }
 
-        return flight;
+        return mutable.immutable();
     }
 
     private void tick(Mutable flight, Player player) {
-        if (flight.isFlying && player.isEffectiveAi() && !this.canFly(player)) {
-            flight.isFlying = false;
+        if (flight.mode != Mode.NONE && player.isEffectiveAi() && !this.canFly(player)) {
+            flight.mode = Mode.NONE;
         }
 
         flight.prevTimeFlying = flight.timeFlying;
-        if (flight.isFlying) {
+        if (flight.mode != Mode.NONE) {
             if (flight.timeFlying < MAX_TIME_FLYING) {
                 flight.timeFlying++;
             } else if (player.isLocalPlayer() && player.onGround()) {
-                flight.isFlying = false;
-                MessageSender.broadcast(new ServerboundControlFlyingMessage(false));
+                flight.mode = Mode.NONE;
+                MessageSender.broadcast(new ServerboundControlFlyingMessage(Mode.NONE));
             }
         } else if (flight.timeFlying > 0) {
             flight.timeFlying--;
@@ -137,7 +170,17 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, 
     /**
      * @see Player#travel(Vec3)
      */
-    private void onWornUpdate(Player player) {
+    private void onWornUpdate(Mutable flight, Player player) {
+        if (this.isHovering()) {
+            player.moveRelative(HOVER_SPEED, new Vec3(player.xxa, 0.0D, player.zza));
+            float thrust = isJumping(player) ? HOVER_Y_BOOST : player.isDescending() ? -HOVER_Y_BOOST : 0.0F;
+            double velocity = flight.hoverMotionY + thrust;
+            flight.hoverMotionY = (float) (HOVER_Y_REDUCTION * velocity);
+            player.setDeltaMovement(player.getDeltaMovement().with(Direction.Axis.Y, velocity));
+            player.fallDistance = 0.0F;
+            return;
+        }
+
         if (this.isFlying()) {
             float speed = Mth.clampedLerp(player.zza, MIN_SPEED, MAX_SPEED);
             float elevationBoost = MathHelper.transform(Math.abs(player.getXRot()), 45.0F, 90.0F, 1.0F, 0.0F);
@@ -170,6 +213,11 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, 
         }
     }
 
+    private static boolean isJumping(Player player) {
+        return player instanceof ServerPlayer serverPlayer ? serverPlayer.getLastClientInput().jump() :
+                player.jumping;
+    }
+
     public void onFlown(Player player, Vec3 direction) {
         this.wings.ifPresent((Holder<FlightApparatus> holder) -> {
             if (this.isFlying()) {
@@ -186,19 +234,38 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, boolean isFlying, 
 
     private static class Mutable {
         public Optional<Holder<FlightApparatus>> wings;
-        public boolean isFlying;
+        public Mode mode;
         public int timeFlying;
         public int prevTimeFlying;
+        public float hoverMotionY;
 
         public Mutable(Flight flight) {
             this.wings = flight.wings();
-            this.isFlying = flight.isFlying();
+            this.mode = flight.mode();
             this.timeFlying = flight.timeFlying();
             this.prevTimeFlying = flight.prevTimeFlying();
+            this.hoverMotionY = flight.hoverMotionY();
         }
 
         public Flight immutable() {
-            return new Flight(this.wings, this.isFlying, this.timeFlying, this.prevTimeFlying);
+            return new Flight(this.wings, this.mode, this.timeFlying, this.prevTimeFlying, this.hoverMotionY);
+        }
+    }
+
+    public enum Mode implements StringRepresentable {
+        NONE,
+        FLYING,
+        HOVERING;
+
+        public static final StringRepresentableCodec<Mode> CODEC = StringRepresentable.fromEnum(Mode::values);
+        public static final IntFunction<Mode> BY_ID = ByIdMap.continuous(Enum::ordinal,
+                values(),
+                ByIdMap.OutOfBoundsStrategy.ZERO);
+        public static final StreamCodec<ByteBuf, Mode> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
+
+        @Override
+        public String getSerializedName() {
+            return this.name().toLowerCase(Locale.ROOT);
         }
     }
 }

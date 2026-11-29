@@ -12,6 +12,8 @@ public interface Animator<S> {
 
     void beginFall();
 
+    void beginHover();
+
     void update();
 
     void extractRenderState(S renderState, float partialTick);

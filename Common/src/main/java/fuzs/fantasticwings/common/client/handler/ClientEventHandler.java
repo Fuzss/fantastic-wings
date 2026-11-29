@@ -12,8 +12,6 @@ import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.fantasticwings.common.util.MathHelper;
 import fuzs.puzzleslib.common.api.client.renderer.v1.RenderStateExtraData;
 import fuzs.puzzleslib.common.api.event.v1.core.EventResult;
-import fuzs.puzzleslib.common.api.event.v1.data.MutableFloat;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -35,45 +33,49 @@ import net.minecraft.world.item.Items;
 import java.util.Optional;
 
 public class ClientEventHandler {
-    public static final ContextKey<Optional<WingForm.FormRendererState<?>>> WING_FORM_KEY = new ContextKey<>(
-            FantasticWings.id("wing_form"));
-    public static final ContextKey<Float> FLYING_AMOUNT_KEY = new ContextKey<>(FantasticWings.id("flying_amount"));
-    public static final ContextKey<Float> ROLL_KEY = new ContextKey<>(FantasticWings.id("roll"));
-    public static final ContextKey<Float> PITCH_KEY = new ContextKey<>(FantasticWings.id("pitch"));
+    public static final ContextKey<FlightRenderData> FLIGHT_RENDER_DATA_KEY = new ContextKey<>(FantasticWings.id(
+            "flight_render_data"));
 
     public static void setupPlayerAnim(AvatarRenderState renderState, HumanoidModel<AvatarRenderState> model) {
-        float flyingAmount = RenderStateExtraData.getOrDefault(renderState, FLYING_AMOUNT_KEY, 0.0F);
+        FlightRenderData renderData = RenderStateExtraData.getOrDefault(renderState,
+                FLIGHT_RENDER_DATA_KEY,
+                FlightRenderData.VOID);
+        float flyingAmount = renderData.flyingAmount();
         if (flyingAmount != 0.0F) {
-            model.head.xRot = MathHelper.toRadians(MathHelper.lerp(renderState.xRot,
-                    renderState.xRot / 4.0F - 90.0F,
-                    flyingAmount));
-            model.leftArm.xRot = MathHelper.lerp(model.leftArm.xRot, -3.2F, flyingAmount);
-            model.rightArm.xRot = MathHelper.lerp(model.rightArm.xRot, -3.2F, flyingAmount);
-            model.leftLeg.xRot = MathHelper.lerp(model.leftLeg.xRot, 0.0F, flyingAmount);
-            model.rightLeg.xRot = MathHelper.lerp(model.rightLeg.xRot, 0.0F, flyingAmount);
+            float hoverPoseWeight = renderData.hoverPoseWeight();
+            FlyingPose pose = FlyingPose.lerp(FlyingPose.FLIGHT, FlyingPose.HOVER, hoverPoseWeight);
+            float headWeight = flyingAmount * (1.0F - hoverPoseWeight);
+            if (headWeight != 0.0F) {
+                model.head.xRot = MathHelper.toRadians(MathHelper.lerp(renderState.xRot,
+                        renderState.xRot / 4.0F + FlyingPose.FLYING_HEAD_OFFSET,
+                        headWeight));
+            }
+
+            float armWeight = flyingAmount * (1.0F - hoverPoseWeight);
+            if (armWeight != 0.0F) {
+                model.leftArm.xRot = MathHelper.lerp(model.leftArm.xRot, FlyingPose.FLYING_ARM_ROTATION, armWeight);
+                model.rightArm.xRot = MathHelper.lerp(model.rightArm.xRot, FlyingPose.FLYING_ARM_ROTATION, armWeight);
+            }
+
+            model.leftLeg.xRot = MathHelper.lerp(model.leftLeg.xRot, pose.leg(), flyingAmount);
+            model.rightLeg.xRot = MathHelper.lerp(model.rightLeg.xRot, pose.leg(), flyingAmount);
         }
     }
 
     public static void setupPlayerRotations(AvatarRenderState renderState, PoseStack poseStack) {
-        float flyingAmount = RenderStateExtraData.getOrDefault(renderState, FLYING_AMOUNT_KEY, 0.0F);
+        FlightRenderData renderData = RenderStateExtraData.getOrDefault(renderState,
+                FLIGHT_RENDER_DATA_KEY,
+                FlightRenderData.VOID);
+        float flyingAmount = renderData.flyingAmount();
         if (flyingAmount > 0.0F) {
-            float roll = RenderStateExtraData.getOrDefault(renderState, ROLL_KEY, 0.0F);
-            float pitch = RenderStateExtraData.getOrDefault(renderState, PITCH_KEY, 0.0F);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(MathHelper.lerpDegrees(0.0F, roll, flyingAmount)));
-            poseStack.mulPose(Axis.XP.rotationDegrees(MathHelper.lerpDegrees(0.0F, pitch, flyingAmount)));
-            poseStack.translate(0.0, -1.2 * MathHelper.easeInOut(flyingAmount), 0.0);
-        }
-    }
-
-    public static void onComputeCameraAngles(Camera camera, float partialTick, MutableFloat pitch, MutableFloat yaw, MutableFloat roll) {
-        Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(camera.entity(), Flight.VOID);
-        float flyingAmount = flight.getFlyingAmount(partialTick);
-        if (flyingAmount > 0.0F) {
-            Player player = (Player) camera.entity();
-            float newRoll = MathHelper.lerpDegrees(player.yBodyRotO - player.yRotO,
-                    player.yBodyRot - player.getYRot(),
-                    partialTick);
-            roll.accept(MathHelper.lerpDegrees(0.0F, -newRoll * 0.25F, flyingAmount));
+            FlyingPose pose = FlyingPose.lerp(FlyingPose.FLIGHT, FlyingPose.HOVER, renderData.hoverPoseWeight());
+            poseStack.mulPose(Axis.ZP.rotationDegrees(MathHelper.lerpDegrees(0.0F,
+                    pose.roll() * renderData.roll(),
+                    flyingAmount)));
+            poseStack.mulPose(Axis.XP.rotationDegrees(MathHelper.lerpDegrees(0.0F,
+                    pose.pitch() * renderData.pitch(),
+                    flyingAmount)));
+            poseStack.translate(0.0, -pose.drop() * MathHelper.easeInOut(flyingAmount), 0.0);
         }
     }
 
@@ -88,23 +90,25 @@ public class ClientEventHandler {
     public static void onExtractEntityRenderState(Entity entity, EntityRenderState entityRenderState, float partialTick) {
         if (entity instanceof AbstractClientPlayer player && entityRenderState instanceof AvatarRenderState state) {
             FlightView flightView = ClientModRegistry.FLIGHT_VIEW_ATTACHMENT_TYPE.getOrDefault(entity, FlightView.VOID);
-            flightView.ifFormPresent((WingForm.FormRenderer<?> form) -> {
-                RenderStateExtraData.set(entityRenderState, WING_FORM_KEY, Optional.of(form.pack(partialTick)));
-            });
-            RenderStateExtraData.set(entityRenderState,
-                    FLYING_AMOUNT_KEY,
-                    ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID).getFlyingAmount(partialTick));
+            Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
             float roll = MathHelper.lerpDegrees(player.yBodyRotO - player.yRotO,
                     player.yBodyRot - player.getYRot(),
                     partialTick);
-            RenderStateExtraData.set(entityRenderState, ROLL_KEY, roll);
             float pitch = -MathHelper.lerpDegrees(player.xRotO, player.getXRot(), partialTick) - 90.0F;
-            RenderStateExtraData.set(entityRenderState, PITCH_KEY, pitch);
+            float flyingAmount = flight.getFlyingAmount(partialTick);
+            float hoverPoseWeight = flightView.getHoverPoseWeight(partialTick);
+            // Keep vanilla limb animation on hover (attacks, item use) but not movement-driven swing.
+            state.walkAnimationSpeed *= 1.0F - flyingAmount * hoverPoseWeight;
+            Optional<WingForm.FormRendererState<?>> wingForm = flightView.getFormRenderer()
+                    .map((WingForm.FormRenderer<?> form) -> form.pack(partialTick));
+            RenderStateExtraData.set(entityRenderState,
+                    FLIGHT_RENDER_DATA_KEY,
+                    new FlightRenderData(wingForm, flyingAmount, roll, pitch, hoverPoseWeight));
             if (mustPreventCrouchingOffset(player)) {
                 state.isCrouching = false;
             }
 
-            if (flightView.getFlight(player).wings().isPresent()) {
+            if (flight.wings().isPresent()) {
                 state.showCape = false;
             }
         }
@@ -115,7 +119,8 @@ public class ClientEventHandler {
             Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
             // crouching increases falling speed when not flying but having wings,
             // treat this just like creative mode descending where the player model is not offset for crouching
-            return flight.isFlying() || !flight.isEmpty() && player.getDeltaMovement().y() < -0.5;
+            return flight.isFlying() || flight.isHovering()
+                    || !flight.isEmpty() && player.getDeltaMovement().y() < -0.5;
         }
 
         return false;
@@ -146,6 +151,20 @@ public class ClientEventHandler {
                 player.yBodyRot += deltaYaw;
                 player.yBodyRotO += deltaYaw;
             }
+        }
+    }
+
+    private record FlyingPose(float leg, float roll, float pitch, double drop) {
+        private static final float FLYING_ARM_ROTATION = -3.2F;
+        private static final float FLYING_HEAD_OFFSET = -90.0F;
+        private static final FlyingPose FLIGHT = new FlyingPose(0.0F, 1.0F, 1.0F, 1.2D);
+        private static final FlyingPose HOVER = new FlyingPose(0.2F, 0.0F, 0.0F, 0.0D);
+
+        public static FlyingPose lerp(FlyingPose from, FlyingPose to, float amount) {
+            return new FlyingPose(MathHelper.lerp(from.leg, to.leg, amount),
+                    MathHelper.lerp(from.roll, to.roll, amount),
+                    MathHelper.lerp(from.pitch, to.pitch, amount),
+                    Mth.lerp(amount, from.drop, to.drop));
         }
     }
 }

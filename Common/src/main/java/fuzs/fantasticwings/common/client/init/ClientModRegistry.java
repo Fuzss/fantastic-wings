@@ -12,6 +12,8 @@ import net.minecraft.world.entity.EntityType;
 public class ClientModRegistry {
     public static final KeyMapping FLY_KEY_MAPPING = KeyMappingHelper.registerUnboundKeyMapping(FantasticWings.id(
             "toggle_flight"));
+    public static final KeyMapping HOVER_KEY_MAPPING = KeyMappingHelper.registerUnboundKeyMapping(FantasticWings.id(
+            "toggle_hover"));
 
     public static final DataAttachmentType<Entity, FlightView> FLIGHT_VIEW_ATTACHMENT_TYPE = DataAttachmentRegistry.<FlightView>entityBuilder()
             .defaultValue(EntityType.PLAYER, FlightView.VOID)
