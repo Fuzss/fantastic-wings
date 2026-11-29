@@ -1,5 +1,7 @@
 package fuzs.fantasticwings.common.network;
 
+import fuzs.fantasticwings.common.FantasticWings;
+import fuzs.fantasticwings.common.config.ServerConfig;
 import fuzs.fantasticwings.common.flight.Flight;
 import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.puzzleslib.common.api.network.v4.message.MessageListener;
@@ -20,10 +22,12 @@ public record ServerboundControlFlyingMessage(Flight.Mode mode) implements Serve
             @Override
             public void accept(Context context) {
                 ServerPlayer player = context.player();
+                Flight.Mode mode = ServerboundControlFlyingMessage.this.mode();
                 Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
-                if (flight.canFly(player) || ServerboundControlFlyingMessage.this.mode() == Flight.Mode.NONE) {
-                    flight = flight.setMode(player, ServerboundControlFlyingMessage.this.mode());
-                    ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, flight);
+                if (!FantasticWings.CONFIG.get(ServerConfig.class).isModeAllowed(mode)) {
+                    player.sendOverlayMessage(mode.overlayComponent);
+                } else if (flight.canFly(player) || mode == Flight.Mode.NONE) {
+                    ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, flight.setMode(player, mode));
                 }
             }
         };

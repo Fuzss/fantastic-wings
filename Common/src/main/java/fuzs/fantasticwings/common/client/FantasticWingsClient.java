@@ -10,6 +10,7 @@ import fuzs.fantasticwings.common.client.model.InsectoidWingsModel;
 import fuzs.fantasticwings.common.client.model.geom.ModModelLayers;
 import fuzs.fantasticwings.common.client.renderer.entity.layers.ModWingsLayer;
 import fuzs.fantasticwings.common.client.renderer.item.properties.select.FlightApparatusProperty;
+import fuzs.fantasticwings.common.config.ServerConfig;
 import fuzs.fantasticwings.common.flight.Flight;
 import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.fantasticwings.common.network.ServerboundControlFlyingMessage;
@@ -64,13 +65,19 @@ public class FantasticWingsClient implements ClientModConstructor {
                 }));
     }
 
-    private static void controlFlight(Minecraft minecraft, Flight.Mode mode) {
+    private static void controlFlight(Minecraft minecraft, Flight.Mode previousMode) {
         Player player = minecraft.player;
         Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
+        Flight.Mode updatedMode = flight.mode() == previousMode ? Flight.Mode.NONE : previousMode;
+        if (!FantasticWings.CONFIG.get(ServerConfig.class).isModeAllowed(updatedMode)) {
+            minecraft.gui.hud.setOverlayMessage(updatedMode.overlayComponent, false);
+            return;
+        }
+
         if (flight.canFly(player)) {
-            flight = flight.setMode(player, flight.mode() == mode ? Flight.Mode.NONE : mode);
-            ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, flight);
-            MessageSender.broadcast(new ServerboundControlFlyingMessage(flight.mode()));
+            Flight updatedFlight = flight.setMode(player, updatedMode);
+            ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, updatedFlight);
+            MessageSender.broadcast(new ServerboundControlFlyingMessage(updatedFlight.mode()));
         }
     }
 
