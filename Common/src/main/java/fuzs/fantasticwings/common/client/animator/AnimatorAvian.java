@@ -14,6 +14,7 @@ public final class AnimatorAvian implements Animator<AvianRenderState> {
     private static final int IDLE_TRANSITION_DURATION = 18;
     private static final int LIFT_TRANSITION_DURATION = 20;
     private static final int FALL_TRANSITION_DURATION = 8;
+    public static final int HOVER_TRANSITION_DURATION = 18;
 
     private final Movement restPosition = new RestPosition();
     private Movement movement = new IdleMovement();
@@ -60,6 +61,11 @@ public final class AnimatorAvian implements Animator<AvianRenderState> {
     @Override
     public void beginFall() {
         this.beginMovement(new FallMovement(), FALL_TRANSITION_DURATION);
+    }
+
+    @Override
+    public void beginHover() {
+        this.beginMovement(new HoverMovement(), HOVER_TRANSITION_DURATION);
     }
 
     public Vec3 getWingRotation(int index, float delta) {
@@ -180,6 +186,32 @@ public final class AnimatorAvian implements Animator<AvianRenderState> {
         public float update() {
             this.time++;
             return 0.045F;
+        }
+    }
+
+    private final class HoverMovement implements Movement {
+        private final SimplexNoise noise = new SimplexNoise(new LegacyRandomSource(1234L));
+
+        private int time;
+
+        @Override
+        public Vec3 getWingRotation(int index, float delta) {
+            float pos = AnimatorAvian.this.getWeight(index);
+            float time = AnimatorAvian.this.getFlapTime(delta);
+            double y = (Math.sin(time) * 9.0D + 4.0D) * pos;
+            return AnimatorAvian.this.restPosition.getWingRotation(index, delta).add(0.0D, y, 0.0D);
+        }
+
+        @Override
+        public Vec3 getFeatherRotation(int index, float delta) {
+            double x = this.noise.get((this.time + delta) * 0.15D, index * 0.13D) * 1.1D;
+            return AnimatorAvian.this.restPosition.getFeatherRotation(index, delta).add(x, 0.0D, 0.0D);
+        }
+
+        @Override
+        public float update() {
+            this.time++;
+            return 0.2F;
         }
     }
 

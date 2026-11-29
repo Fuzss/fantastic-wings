@@ -3,6 +3,7 @@ package fuzs.fantasticwings.common.client.renderer.entity.layers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import fuzs.fantasticwings.common.client.flight.apparatus.WingForm;
 import fuzs.fantasticwings.common.client.handler.ClientEventHandler;
+import fuzs.fantasticwings.common.client.handler.FlightRenderData;
 import fuzs.fantasticwings.common.init.ModTags;
 import fuzs.puzzleslib.common.api.client.renderer.v2.RenderStateExtraData;
 import net.minecraft.client.model.player.PlayerModel;
@@ -14,8 +15,6 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.EntityType;
-
-import java.util.Optional;
 
 public class ModWingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
@@ -32,7 +31,8 @@ public class ModWingsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector nodeCollector, int lightCoords, AvatarRenderState state, float yRot, float xRot) {
         if (!state.isInvisible && !state.chestEquipment.is(ModTags.Items.WING_OBSTRUCTIONS_ITEM_TAG)) {
-            RenderStateExtraData.getOrDefault(state, ClientEventHandler.WING_FORM_KEY, Optional.empty())
+            RenderStateExtraData.getOrDefault(state, ClientEventHandler.FLIGHT_RENDER_DATA_KEY, FlightRenderData.VOID)
+                    .wingForm()
                     .ifPresent((WingForm.FormRendererState<?> form) -> {
                         poseStack.pushPose();
                         poseStack.translate(0.0, -0.0625, 0.0);

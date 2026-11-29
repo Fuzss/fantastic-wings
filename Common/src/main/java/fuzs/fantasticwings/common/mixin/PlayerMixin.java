@@ -31,8 +31,8 @@ abstract class PlayerMixin extends LivingEntity {
     protected boolean getDesiredPose$1(boolean isShiftKeyDown) {
         // Crouching increases falling speed when not flying but having wings.
         // Treat this just like creative mode descending where both pose and therefore eye height are not offset for crouching.
-        return isShiftKeyDown && (
-                ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(Player.class.cast(this), Flight.VOID).isEmpty()
-                        || this.getDeltaMovement().y() >= -0.5);
+        Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(Player.class.cast(this), Flight.VOID);
+        return isShiftKeyDown && !flight.isHovering()
+                && (flight.isEmpty() || this.getDeltaMovement().y() >= -0.5);
     }
 }

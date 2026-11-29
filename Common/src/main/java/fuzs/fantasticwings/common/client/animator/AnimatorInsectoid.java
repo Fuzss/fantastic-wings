@@ -38,6 +38,11 @@ public final class AnimatorInsectoid implements Animator<InsectoidRenderState> {
         this.beginIdle();
     }
 
+    @Override
+    public void beginHover() {
+        this.beginLift();
+    }
+
     public Vec3 getRotation(float delta) {
         return new Vec3(0.0D,
                 Math.sin(MathHelper.lerp(this.prevFlapCycle, this.flapCycle, delta)) * 35.0D - 42.0D,

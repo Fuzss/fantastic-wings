@@ -26,6 +26,7 @@ public class ModLanguageProvider extends AbstractLanguageProvider {
         this.add(ModRegistry.CREATIVE_MODE_TAB.value(), FantasticWings.MOD_NAME);
         this.addKeyCategory(FantasticWings.MOD_ID, FantasticWings.MOD_NAME);
         this.add(ClientModRegistry.FLY_KEY_MAPPING, "Toggle Flight");
+        this.add(ClientModRegistry.HOVER_KEY_MAPPING, "Toggle Hover");
         this.add(WingsCommand.KEY_GIVE_WINGS_SINGLE, "Applied wings to %s");
         this.add(WingsCommand.KEY_GIVE_WINGS_MULTIPLE, "Applied wings to %s targets");
         this.add(WingsCommand.KEY_TAKE_WINGS_SINGLE, "Removed wings from %s");

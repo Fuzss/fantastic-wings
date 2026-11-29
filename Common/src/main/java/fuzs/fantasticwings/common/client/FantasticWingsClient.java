@@ -21,7 +21,6 @@ import fuzs.puzzleslib.common.api.client.core.v1.context.LayerDefinitionsContext
 import fuzs.puzzleslib.common.api.client.core.v1.context.ResourcePackReloadListenersContext;
 import fuzs.puzzleslib.common.api.client.event.v1.entity.ClientEntityEvents;
 import fuzs.puzzleslib.common.api.client.event.v1.renderer.AddLivingEntityRenderLayersCallback;
-import fuzs.puzzleslib.common.api.client.event.v1.renderer.ComputeCameraAnglesCallback;
 import fuzs.puzzleslib.common.api.client.event.v1.renderer.ExtractEntityRenderStateCallback;
 import fuzs.puzzleslib.common.api.client.event.v1.renderer.SubmitArmWithItemCallback;
 import fuzs.puzzleslib.common.api.client.gui.v2.tooltip.ItemTooltipRegistry;
@@ -40,7 +39,6 @@ public class FantasticWingsClient implements ClientModConstructor {
     }
 
     private static void registerEventHandlers() {
-        ComputeCameraAnglesCallback.EVENT.register(ClientEventHandler::onComputeCameraAngles);
         ClientEntityEvents.LOAD.register(ClientEventHandler::onEntityLoad);
         PlayerTickEvents.END.register(FlightView::onEndPlayerTick);
         ExtractEntityRenderStateCallback.EVENT.register(ClientEventHandler::onExtractEntityRenderState);
@@ -58,14 +56,22 @@ public class FantasticWingsClient implements ClientModConstructor {
     public void onRegisterKeyMappings(KeyMappingsContext context) {
         context.registerKeyMapping(ClientModRegistry.FLY_KEY_MAPPING,
                 KeyActivationHandler.forGame((Minecraft minecraft) -> {
-                    Player player = minecraft.player;
-                    Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
-                    if (flight.canFly(player)) {
-                        flight = flight.toggleIsFlying(player);
-                        ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, flight);
-                        MessageSender.broadcast(new ServerboundControlFlyingMessage(flight.isFlying()));
-                    }
+                    controlFlight(minecraft, Flight.Mode.FLYING);
                 }));
+        context.registerKeyMapping(ClientModRegistry.HOVER_KEY_MAPPING,
+                KeyActivationHandler.forGame((Minecraft minecraft) -> {
+                    controlFlight(minecraft, Flight.Mode.HOVERING);
+                }));
+    }
+
+    private static void controlFlight(Minecraft minecraft, Flight.Mode mode) {
+        Player player = minecraft.player;
+        Flight flight = ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID);
+        if (flight.canFly(player)) {
+            flight = flight.setMode(player, flight.mode() == mode ? Flight.Mode.NONE : mode);
+            ModRegistry.FLIGHT_ATTACHMENT_TYPE.set(player, flight);
+            MessageSender.broadcast(new ServerboundControlFlyingMessage(flight.mode()));
+        }
     }
 
     @Override
