@@ -1,10 +1,12 @@
 package fuzs.fantasticwings.common;
 
 import fuzs.fantasticwings.common.commands.WingsCommand;
+import fuzs.fantasticwings.common.config.ServerConfig;
 import fuzs.fantasticwings.common.flight.apparatus.FlightApparatus;
 import fuzs.fantasticwings.common.handler.ServerEventHandler;
 import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.fantasticwings.common.network.ServerboundControlFlyingMessage;
+import fuzs.puzzleslib.common.api.config.v3.ConfigHolder;
 import fuzs.puzzleslib.common.api.core.v1.ModConstructor;
 import fuzs.puzzleslib.common.api.core.v1.context.DataPackRegistriesContext;
 import fuzs.puzzleslib.common.api.core.v1.context.PayloadTypesContext;
@@ -20,6 +22,8 @@ public class FantasticWings implements ModConstructor {
     public static final String MOD_ID = "fantasticwings";
     public static final String MOD_NAME = "Fantastic Wings";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_NAME);
+
+    public static final ConfigHolder CONFIG = ConfigHolder.builder(MOD_ID).server(ServerConfig.class);
 
     @Override
     public void onConstructMod() {

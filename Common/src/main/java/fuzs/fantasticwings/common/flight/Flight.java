@@ -2,6 +2,8 @@ package fuzs.fantasticwings.common.flight;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import fuzs.fantasticwings.common.FantasticWings;
+import fuzs.fantasticwings.common.config.ServerConfig;
 import fuzs.fantasticwings.common.flight.apparatus.FlightApparatus;
 import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.fantasticwings.common.network.ServerboundControlFlyingMessage;
@@ -9,9 +11,12 @@ import fuzs.fantasticwings.common.util.CubicBezier;
 import fuzs.fantasticwings.common.util.MathHelper;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,12 +33,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.IntFunction;
 
-public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int timeFlying, int prevTimeFlying, float hoverMotionY) {
+public record Flight(Optional<Holder<FlightApparatus>> wings,
+                     Mode mode,
+                     int timeFlying,
+                     int prevTimeFlying,
+                     float hoverMotionY) {
     public static final Codec<Flight> CODEC = RecordCodecBuilder.create(instance -> instance.group(FlightApparatus.CODEC.optionalFieldOf(
-                    "wing_type").forGetter(Flight::wings),
-            Mode.CODEC.optionalFieldOf("mode", Mode.NONE).forGetter(Flight::mode),
-            Codec.INT.optionalFieldOf("time_flying", 0).forGetter(Flight::timeFlying),
-            Codec.FLOAT.optionalFieldOf("hover_motion_y", 0.0F).forGetter(Flight::hoverMotionY))
+                            "wing_type").forGetter(Flight::wings),
+                    Mode.CODEC.optionalFieldOf("mode", Mode.NONE).forGetter(Flight::mode),
+                    Codec.INT.optionalFieldOf("time_flying", 0).forGetter(Flight::timeFlying),
+                    Codec.FLOAT.optionalFieldOf("hover_motion_y", 0.0F).forGetter(Flight::hoverMotionY))
             .apply(instance, Flight::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, Flight> STREAM_CODEC = StreamCodec.composite(
             FlightApparatus.STREAM_CODEC.apply(ByteBufCodecs::optional),
@@ -73,8 +82,8 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int tim
             if (mode != Mode.NONE) {
                 player.unRide();
                 if (player.onGround()) {
-                    impulse = player.getJumpPower(1.0F)
-                            * (mode == Mode.HOVERING ? HOVER_JUMP_FACTOR : FLIGHT_JUMP_FACTOR);
+                    impulse = player.getJumpPower(1.0F) * (mode == Mode.HOVERING ? HOVER_JUMP_FACTOR :
+                            FLIGHT_JUMP_FACTOR);
                     if (player.level().isClientSide()) {
                         player.jumpFromGround();
                         player.setDeltaMovement(player.getDeltaMovement().with(Direction.Axis.Y, impulse));
@@ -150,7 +159,8 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int tim
     }
 
     private void tick(Mutable flight, Player player) {
-        if (flight.mode != Mode.NONE && player.isEffectiveAi() && !this.canFly(player)) {
+        if (flight.mode != Mode.NONE && player.isEffectiveAi() && (!this.canFly(player) || !isModeAllowed(player,
+                flight.mode))) {
             flight.mode = Mode.NONE;
         }
 
@@ -214,8 +224,11 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int tim
     }
 
     private static boolean isJumping(Player player) {
-        return player instanceof ServerPlayer serverPlayer ? serverPlayer.getLastClientInput().jump() :
-                player.jumping;
+        return player instanceof ServerPlayer serverPlayer ? serverPlayer.getLastClientInput().jump() : player.jumping;
+    }
+
+    private static boolean isModeAllowed(Player player, Mode mode) {
+        return player.level().isClientSide() || FantasticWings.CONFIG.get(ServerConfig.class).isModeAllowed(mode);
     }
 
     public void onFlown(Player player, Vec3 direction) {
@@ -253,15 +266,23 @@ public record Flight(Optional<Holder<FlightApparatus>> wings, Mode mode, int tim
     }
 
     public enum Mode implements StringRepresentable {
-        NONE,
-        FLYING,
-        HOVERING;
+        NONE(null),
+        FLYING("flight_disabled"),
+        HOVERING("hovering_disabled");
 
         public static final StringRepresentableCodec<Mode> CODEC = StringRepresentable.fromEnum(Mode::values);
         public static final IntFunction<Mode> BY_ID = ByIdMap.continuous(Enum::ordinal,
                 values(),
                 ByIdMap.OutOfBoundsStrategy.ZERO);
         public static final StreamCodec<ByteBuf, Mode> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
+
+        public final Component overlayComponent;
+
+        Mode(@Nullable String baseName) {
+            this.overlayComponent = baseName != null ?
+                    Component.translatable(FantasticWings.id(baseName).toLanguageKey("input"))
+                            .withStyle(ChatFormatting.RED) : CommonComponents.EMPTY;
+        }
 
         @Override
         public String getSerializedName() {

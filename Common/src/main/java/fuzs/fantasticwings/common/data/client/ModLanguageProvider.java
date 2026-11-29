@@ -3,6 +3,7 @@ package fuzs.fantasticwings.common.data.client;
 import fuzs.fantasticwings.common.FantasticWings;
 import fuzs.fantasticwings.common.client.init.ClientModRegistry;
 import fuzs.fantasticwings.common.commands.WingsCommand;
+import fuzs.fantasticwings.common.flight.Flight;
 import fuzs.fantasticwings.common.flight.apparatus.FlightApparatus;
 import fuzs.fantasticwings.common.init.FlightApparatuses;
 import fuzs.fantasticwings.common.init.ModRegistry;
@@ -24,6 +25,8 @@ public class ModLanguageProvider extends AbstractLanguageProvider {
         builder.addKeyCategory(FantasticWings.MOD_ID, FantasticWings.MOD_NAME);
         builder.add(ClientModRegistry.FLY_KEY_MAPPING, "Toggle Flight");
         builder.add(ClientModRegistry.HOVER_KEY_MAPPING, "Toggle Hover");
+        builder.add(Flight.Mode.FLYING.overlayComponent, "Flight is disabled by the current configuration");
+        builder.add(Flight.Mode.HOVERING.overlayComponent, "Hovering is disabled by the current configuration");
         builder.add(WingsCommand.KEY_GIVE_WINGS_SINGLE, "Applied wings to %s");
         builder.add(WingsCommand.KEY_GIVE_WINGS_MULTIPLE, "Applied wings to %s targets");
         builder.add(WingsCommand.KEY_TAKE_WINGS_SINGLE, "Removed wings from %s");
