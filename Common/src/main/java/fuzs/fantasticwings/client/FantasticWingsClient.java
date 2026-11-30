@@ -18,7 +18,6 @@ import fuzs.puzzleslib.api.client.core.v1.context.*;
 import fuzs.puzzleslib.api.client.event.v1.AddResourcePackReloadListenersCallback;
 import fuzs.puzzleslib.api.client.event.v1.ModelEvents;
 import fuzs.puzzleslib.api.client.event.v1.entity.ClientEntityLevelEvents;
-import fuzs.puzzleslib.api.client.event.v1.renderer.ComputeCameraAnglesCallback;
 import fuzs.puzzleslib.api.client.event.v1.renderer.RenderHandEvents;
 import fuzs.puzzleslib.api.client.event.v1.renderer.RenderPlayerEvents;
 import fuzs.puzzleslib.api.client.key.v1.KeyActivationHandler;
@@ -49,7 +48,6 @@ public class FantasticWingsClient implements ClientModConstructor {
     }
 
     private static void registerEventHandlers() {
-        ComputeCameraAnglesCallback.EVENT.register(ClientEventHandler::onComputeCameraAngles);
         ClientEntityLevelEvents.LOAD.register(ClientEventHandler::onEntityLoad);
         PlayerTickEvents.END.register(ClientEventHandler::onEndPlayerTick);
         RenderHandEvents.OFF_HAND.register(ClientEventHandler::onRenderOffHand);

@@ -9,14 +9,11 @@ import fuzs.fantasticwings.flight.FlightCapability;
 import fuzs.fantasticwings.init.ModRegistry;
 import fuzs.fantasticwings.util.MathHelper;
 import fuzs.puzzleslib.api.event.v1.core.EventResult;
-import fuzs.puzzleslib.api.event.v1.data.MutableFloat;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -56,21 +53,6 @@ public class ClientEventHandler {
             poseStack.mulPose(Axis.XP.rotationDegrees(MathHelper.lerpDegrees(0.0F, pitch, amt)));
             poseStack.translate(0.0D, -1.2D * MathHelper.easeInOut(amt), 0.0D);
         }
-    }
-
-    public static void onComputeCameraAngles(GameRenderer renderer, Camera camera, float partialTick, MutableFloat pitch, MutableFloat yaw, MutableFloat roll) {
-        ModRegistry.FLIGHT_CAPABILITY.getIfProvided(camera.getEntity()).ifPresent(flightViewCapability -> {
-            float flyingAmount = flightViewCapability.getFlyingAmount(partialTick);
-            if (flyingAmount > 0.0F) {
-                Player player = (Player) camera.getEntity();
-                float newRoll = MathHelper.lerpDegrees(
-                        player.yBodyRotO - player.yRotO,
-                        player.yBodyRot - player.getYRot(),
-                        partialTick
-                );
-                roll.accept(MathHelper.lerpDegrees(0.0F, -newRoll * 0.25F, flyingAmount));
-            }
-        });
     }
 
     public static EventResult onEntityLoad(Entity entity, ClientLevel level) {
