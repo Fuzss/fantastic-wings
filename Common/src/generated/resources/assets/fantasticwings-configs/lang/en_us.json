@@ -1,0 +1,11 @@
+{
+  "fantasticwings.configuration.allow_flight": "Allow Flight",
+  "fantasticwings.configuration.allow_flight.button": "Edit",
+  "fantasticwings.configuration.allow_flight.tooltip": "§eAllow using wings for flight.§r\n§6Default Value: true§r",
+  "fantasticwings.configuration.allow_hover": "Allow Hover",
+  "fantasticwings.configuration.allow_hover.button": "Edit",
+  "fantasticwings.configuration.allow_hover.tooltip": "§eAllow using wings for hovering.§r\n§6Default Value: true§r",
+  "fantasticwings.configuration.section.fantasticwings.server.toml": "%s Server Settings",
+  "fantasticwings.configuration.section.fantasticwings.server.toml.title": "%s Server Configuration",
+  "fantasticwings.configuration.title": "%s Configuration"
+}
