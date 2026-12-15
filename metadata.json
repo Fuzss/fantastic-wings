@@ -1,10 +1,10 @@
 {
-    "minecraft": "26.3",
+    "minecraft": "26.4",
     "mod": {
         "id": "fantasticwings",
         "group": "fuzs.fantasticwings",
         "name": "Fantastic Wings",
-        "version": "26.3.2",
+        "version": "26.4.0",
         "authors": [
             "Pau101",
             "Fuzs"
