@@ -6,7 +6,6 @@ import fuzs.fantasticwings.common.init.ModSoundEvents;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -39,7 +38,7 @@ public class WingsOnPlayerSoundInstance extends AbstractTickableSoundInstance {
             float velocity = (float) this.player.getDeltaMovement().length();
             if (velocity >= 0.01F) {
                 float halfVel = velocity * 0.5F;
-                this.volume = Mth.clamp(halfVel * halfVel, 0.0F, 1.0F);
+                this.volume = Math.clamp(halfVel * halfVel, 0.0F, 1.0F);
             } else {
                 this.volume = 0.0F;
             }

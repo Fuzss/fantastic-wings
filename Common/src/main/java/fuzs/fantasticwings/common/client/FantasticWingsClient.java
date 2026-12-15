@@ -16,7 +16,7 @@ import fuzs.fantasticwings.common.init.ModRegistry;
 import fuzs.fantasticwings.common.network.ServerboundControlFlyingMessage;
 import fuzs.fantasticwings.common.world.item.WithDescriptionItem;
 import fuzs.puzzleslib.common.api.client.core.v1.ClientModConstructor;
-import fuzs.puzzleslib.common.api.client.core.v1.context.ItemModelsContext;
+import fuzs.puzzleslib.common.api.client.core.v1.context.BuiltInClientContentContext;
 import fuzs.puzzleslib.common.api.client.core.v1.context.KeyMappingsContext;
 import fuzs.puzzleslib.common.api.client.core.v1.context.LayerDefinitionsContext;
 import fuzs.puzzleslib.common.api.client.core.v1.context.ResourcePackReloadListenersContext;
@@ -29,6 +29,7 @@ import fuzs.puzzleslib.common.api.client.key.v1.KeyActivationHandler;
 import fuzs.puzzleslib.common.api.event.v1.entity.player.PlayerTickEvents;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.world.entity.player.Player;
 
 public class FantasticWingsClient implements ClientModConstructor {
@@ -82,8 +83,8 @@ public class FantasticWingsClient implements ClientModConstructor {
     }
 
     @Override
-    public void onRegisterItemModels(ItemModelsContext context) {
-        context.registerSelectItemModelProperty(FantasticWings.id("wings"), FlightApparatusProperty.TYPE);
+    public void onRegisterBuiltInClientContent(BuiltInClientContentContext context) {
+        context.register(ClientRegistries.SELECT_ITEM_MODEL_PROPERTY_TYPE, "wings", FlightApparatusProperty.TYPE);
     }
 
     @Override

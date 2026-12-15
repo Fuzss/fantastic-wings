@@ -1,7 +1,7 @@
 package fuzs.fantasticwings.common.client.model.geom;
 
 import fuzs.fantasticwings.common.FantasticWings;
-import fuzs.puzzleslib.common.api.client.init.v1.ModelLayerFactory;
+import fuzs.puzzleslib.common.api.client.init.v2.model.ModelLayerFactory;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 
 public class ModModelLayers {

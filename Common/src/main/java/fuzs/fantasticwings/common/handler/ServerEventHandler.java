@@ -62,7 +62,7 @@ public class ServerEventHandler {
         if (living instanceof Player player && ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID)
                 .isFlying()) {
             living.yBodyRot += Mth.wrapDegrees(movementYaw - living.yBodyRot) * 0.3F;
-            float theta = Mth.clamp(Mth.wrapDegrees(living.getYRot() - living.yBodyRot), -50.0F, 50.0F);
+            float theta = Math.clamp(Mth.wrapDegrees(living.getYRot() - living.yBodyRot), -50.0F, 50.0F);
             living.yBodyRot = living.getYRot() - theta;
             return true;
         } else {

@@ -9,6 +9,7 @@ import fuzs.fantasticwings.common.flight.apparatus.FlightApparatus;
 import fuzs.fantasticwings.common.world.item.consume_effects.GrantWingsConsumeEffect;
 import fuzs.fantasticwings.common.world.item.consume_effects.TakeWingsConsumeEffect;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -37,17 +38,17 @@ public class WingsCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context, Commands.CommandSelection environment) {
         dispatcher.register(Commands.literal("wings")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("give")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("wings",
-                                                ResourceArgument.resource(context, FlightApparatus.REGISTRY_KEY))
+                                                ResourceArgument.resource(FlightApparatus.REGISTRY_KEY))
                                         .executes(WingsCommand::giveWing))))
                 .then(Commands.literal("take")
                         .executes(ctx -> takeWings(ctx, ImmutableList.of(ctx.getSource().getPlayerOrException())))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .then(Commands.argument("wings",
-                                                ResourceArgument.resource(context, FlightApparatus.REGISTRY_KEY))
+                                                ResourceArgument.resource(FlightApparatus.REGISTRY_KEY))
                                         .executes(WingsCommand::takeSpecificWings))
                                 .executes(ctx -> takeWings(ctx, EntityArgument.getPlayers(ctx, "targets"))))));
     }

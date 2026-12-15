@@ -12,7 +12,7 @@ accessible  field   net/minecraft/client/model/geom/builders/CubeDeformation    
 accessible  field   net/minecraft/client/model/geom/builders/CubeDeformation    growZ   F
 accessible  field   net/minecraft/client/model/geom/ModelPart$Cube  polygons    [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
 mutable field   net/minecraft/client/model/geom/ModelPart$Cube  polygons    [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
-accessible  method  net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer    renderPlayerArm (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;)V
+accessible  method  net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer    submitPlayerArm (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/InteractionHand;Lnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;)V
 accessible  field   net/minecraft/world/entity/LivingEntity jumping Z
 accessible  method  net/minecraft/world/entity/LivingEntity getJumpPower (F)F
 accessible  field   net/minecraft/data/recipes/BrewingProvider  containers  Ljava/util/List;

@@ -133,11 +133,12 @@ public class ClientEventHandler {
                 && !state.mainHandItem.is(Items.FILLED_MAP)) {
             Player player = Minecraft.getInstance().player;
             if (player != null && ModRegistry.FLIGHT_ATTACHMENT_TYPE.getOrDefault(player, Flight.VOID).isFlying()) {
-                handsAndItemsRenderer.renderPlayerArm(poseStack,
+                handsAndItemsRenderer.submitPlayerArm(poseStack,
                         submitNodeCollector,
                         lightCoords,
                         inverseArmHeight,
                         attack,
+                        hand,
                         playerState.avatarRenderState.mainArm.getOpposite(),
                         playerState);
                 return EventResult.INTERRUPT;
